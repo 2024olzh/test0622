@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>단어 두더지 잡기! (교실용 맞춤형 게임)</title>
+    <!-- Tailwind Play CDN for immediate styling and compatibility without Node compiler -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Jua"', '"Nanum Gothic"', 'sans-serif'],
+              board: ['"Gamja Flower"', '"Jua"', 'cursive'],
+            },
+            colors: {
+              chalkboard: '#1e3c2b',
+              woodBorder: '#5c3a21',
+            }
+          }
+        }
+      }
+    </script>
+    <!-- Google Fonts for cute, high-contrast educational styling -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gamja+Flower&family=Jua&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body class="bg-emerald-50 min-h-screen text-slate-800 font-sans flex flex-col selection:bg-amber-200">
+    
+    <!-- MAIN CONTAINER -->
+    <main id="app-container" class="flex-grow w-full max-w-5xl mx-auto p-4 md:p-6 flex flex-col justify-start">
+      
+      <!-- SUBTLE SYSTEM INTRO -->
+      <header class="text-center mb-6 transition-all duration-300">
+        <h1 class="text-4xl md:text-5xl font-black text-emerald-600 tracking-tight flex items-center justify-center gap-2">
+          🔨 <span>단어 두더지 잡기!</span> 🔍
+        </h1>
+        <p class="text-sm md:text-lg text-emerald-800/80 font-bold mt-1">
+          선생님이 입력한 정답 단어는 잡고, 오답 단어는 피해 보세요!
+        </p>
+      </header>
+
+      <!-- SCREEN 1: GAME CONFIGURATION (SETTING) -->
+      <section id="screen-setup" class="bg-white rounded-3xl p-6 md:p-10 shadow-2xl border-4 border-emerald-400 flex flex-col gap-6 transition-all duration-300">
+        <!-- preset container -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl p-4 border border-amber-200">
+          <h2 class="text-lg font-bold text-amber-850 flex items-center gap-2 mb-3">
+            💡 초스피드 게임 추천 프리셋
+          </h2>
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-2" id="preset-buttons">
+            <button onclick="applyPreset('fruits')" class="py-2 px-3 text-xs md:text-sm bg-white hover:bg-amber-100 rounded-xl border border-amber-200 text-amber-900 font-bold bouncy-hover text-center shadow-sm">
+              🍎 건강 음식 vs 과자
+            </button>
+            <button onclick="applyPreset('math')" class="py-2 px-3 text-xs md:text-sm bg-white hover:bg-amber-100 rounded-xl border border-amber-200 text-amber-900 font-bold bouncy-hover text-center shadow-sm">
+              🔢 짝수 vs 홀수
+            </button>
+            <button onclick="applyPreset('grammar')" class="py-2 px-3 text-xs md:text-sm bg-white hover:bg-amber-100 rounded-xl border border-amber-200 text-amber-900 font-bold bouncy-hover text-center shadow-sm">
+              ✍️ 올바른 맞춤법
+            </button>
+            <button onclick="applyPreset('science')" class="py-2 px-3 text-xs md:text-sm bg-white hover:bg-amber-100 rounded-xl border border-amber-200 text-amber-900 font-bold bouncy-hover text-center shadow-sm">
+              🦖 동물 vs 식물
+            </button>
+            <button onclick="applyPreset('english')" class="py-2 px-3 text-xs md:text-sm bg-white hover:bg-amber-100 rounded-xl border border-amber-200 text-amber-900 font-bold bouncy-hover text-center shadow-sm">
+              🔤 알파벳 대문자 vs 소문자
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- target list (clickable words) -->
+          <div class="flex flex-col gap-2">
+            <label class="text-sm md:text-base font-extrabold text-emerald-700 flex items-center gap-1.5">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs">O</span>
+              잡아야 할 단어들 (정답 단어)
+            </label>
+            <p class="text-xs text-slate-400">학생들이 클릭하면 <strong class="text-emerald-600">+10점</strong>을 획득할 단어들을 지정하세요.</p>
+            <div class="flex flex-col gap-2 border-2 border-dashed border-emerald-300 rounded-2xl p-4 bg-emerald-50/30">
+              <div class="flex gap-2">
+                <input type="text" id="input-correct-word" placeholder="예: 사과, 바나나, 망고 (쉼표나 엔터로 구분)" 
+                  class="flex-grow p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white shadow-sm text-sm"
+                  onkeydown="handleWordInput(event, 'correct')">
+                <button onclick="addWordFromInput('correct')" class="px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow bouncy-hover text-sm">
+                  추가
+                </button>
+              </div>
+              <!-- badge wrapper -->
+              <div id="badge-wrapper-correct" class="flex flex-wrap gap-2 min-h-12 border border-slate-200 rounded-xl p-2.5 bg-white">
+                <!-- tags here -->
+              </div>
+            </div>
+          </div>
+
+          <!-- forbidden list (non-clickable words) -->
+          <div class="flex flex-col gap-2">
+            <label class="text-sm md:text-base font-extrabold text-red-700 flex items-center gap-1.5">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-100 text-red-800 text-xs">X</span>
+              피해야 할 단어들 (오답 단어)
+            </label>
+            <p class="text-xs text-slate-400">학생들이 클릭하면 <strong class="text-red-500">-10점 및 화면진동</strong>이 생길 단어들을 지정하세요.</p>
+            <div class="flex flex-col gap-2 border-2 border-dashed border-red-300 rounded-2xl p-4 bg-red-50/30">
+              <div class="flex gap-2">
+                <input type="text" id="input-incorrect-word" placeholder="예: 과자, 젤리, 초콜릿 (쉼표나 엔터로 구분)" 
+                  class="flex-grow p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-500 bg-white shadow-sm text-sm"
+                  onkeydown="handleWordInput(event, 'incorrect')">
+                <button onclick="addWordFromInput('incorrect')" class="px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow bouncy-hover text-sm">
+                  추가
+                </button>
+              </div>
+              <!-- badge wrapper -->
+              <div id="badge-wrapper-incorrect" class="flex flex-wrap gap-2 min-h-12 border border-slate-200 rounded-xl p-2.5 bg-white">
+                <!-- tags here -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DETAILS SETTINGS -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- 1. play time limit -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-extrabold text-slate-700 flex items-center gap-1">
+              ⏱️ 제한 시간
+            </label>
+            <select id="setting-time" class="p-2.5 bg-white border border-slate-300 rounded-xl shadow-sm text-sm focus:ring-2 focus:ring-indigo-500">
+              <option value="15">15초 (빠른 집중 대결)</option>
+              <option value="30" selected>30초 (표준 추천)</option>
+              <option value="45">45초 (한 라운드 풍성히)</option>
+              <option value="60">60초 (충분히 집중해서)</option>
+              <option value="90">90초 (긴 호흡 수업)</option>
+            </select>
+          </div>
+
+          <!-- 2. speed difficulty -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-extrabold text-slate-700 flex items-center gap-1">
+              ⚡ 두더지 속도 (난이도)
+            </label>
+            <select id="setting-speed" class="p-2.5 bg-white border border-slate-300 rounded-xl shadow-sm text-sm focus:ring-2 focus:ring-indigo-500">
+              <option value="easy">느림 (유치원/초등 저학년) - 1.6초</option>
+              <option value="normal" selected>보통 (기본 적절함) - 1.1초</option>
+              <option value="hard">빠름 (순발력 극대화) - 0.7초</option>
+            </select>
+          </div>
+
+          <!-- 3. lives / system -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-extrabold text-slate-700 flex items-center gap-1">
+              ❤️ 생명 제한 (서바이벌)
+            </label>
+            <select id="setting-lives" class="p-2.5 bg-white border border-slate-300 rounded-xl shadow-sm text-sm focus:ring-2 focus:ring-indigo-500">
+              <option value="infinite" selected>무제한 생명 (일반 점수제)</option>
+              <option value="5">하트 5개 (기회 제공)</option>
+              <option value="3">하트 3개 (긴장감 넘침)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- SOUND TOGGLE & START -->
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <button onclick="toggleSoundSystem()" id="btn-sound-toggle" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl border border-indigo-200 text-sm flex items-center gap-1.5 transition-all bouncy-hover">
+              <span id="sound-icon">🔊</span>
+              <span id="sound-text">효과음 켜짐 (Web Audio API)</span>
+            </button>
+            <span class="text-xs text-slate-400 max-w-xs hidden sm:inline-block">브라우저 규정상 최초 게임 화면 클릭 후 소리가 납니다.</span>
+          </div>
+
+          <!-- start button -->
+          <button onclick="validateAndStartGame()" class="w-full sm:w-auto px-12 py-4 vibrant-btn text-white font-black text-xl md:text-2xl rounded-2xl bouncy-hover flex items-center justify-center gap-2">
+            🎮 게임 시작하기!
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ACTIVE GAME PLAY -->
+      <section id="screen-game" class="hidden flex-col gap-4 mt-2 transition-all duration-300">
+        <!-- SCOREBOARD BAR (CLASSROOM INSPIRED) -->
+        <div class="grid grid-cols-3 bg-white p-4 rounded-2xl shadow-md border border-slate-200 items-center gap-2 text-center">
+          <!-- Timer and Progress -->
+          <div class="flex flex-col items-center">
+            <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">제한시간</span>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="text-2xl font-black text-amber-500" id="timer-text">30</span>
+              <span class="text-sm font-semibold text-slate-500">초</span>
+            </div>
+            <!-- Progress bar -->
+            <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1 overflow-hidden">
+              <div id="game-progress-bar" class="bg-gradient-to-r from-red-400 to-teal-400 h-full transition-all duration-300" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Score -->
+          <div class="flex flex-col items-center">
+            <span class="text-xs font-bold text-slate-400 tracking-wider uppercase py-0.5">현재 점수</span>
+            <div class="px-5 py-0.5 bg-indigo-50 border border-indigo-200 rounded-2xl flex items-center gap-1 mt-1 transition-transform" id="score-block">
+              <span class="text-3xl font-black text-indigo-700 tracking-tight" id="score-text">0</span>
+              <span class="text-xs font-black text-indigo-500">점</span>
+            </div>
+          </div>
+
+          <!-- Acc or Lives display -->
+          <div class="flex flex-col items-center">
+            <span class="text-xs font-bold text-slate-400 tracking-wider uppercase" id="lives-header">하트 생명</span>
+            <div id="lives-container" class="flex gap-1.5 mt-1 text-red-500 text-xl font-bold">
+              ❤️ ❤️ ❤️
+            </div>
+            <div id="acc-text-container" class="hidden text-xs text-slate-400 mt-1">
+              정확도: <strong class="text-indigo-600" id="accuracy-live">100%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOP BLACKBOARD REFERENCE (CRITICAL EDUCATION VALUE) -->
+        <div class="bg-[#1b3327] rounded-2xl p-4 border-4 border-[#412716] shadow-md flex flex-col gap-2 relative">
+          <!-- chalk aesthetic decorations -->
+          <div class="absolute top-2 right-3 text-neutral-300 text-xs font-mono select-none opacity-40">CLASS BOARD</div>
+          <div class="text-center">
+            <span class="text-white font-bold tracking-widest text-[#d5eed0] text-sm md:text-base chalk-text">🎓 교실 단어 가이드 (이 규칙을 꼭 기억하세요!)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-4 border-t border-emerald-800/60 pt-2.5">
+            <div class="flex flex-col items-center text-center border-r border-[#264233]">
+              <span class="text-emerald-300 text-xs font-bold flex items-center gap-1">🔨 잡아야 할 단어 (+10점)</span>
+              <div id="guide-words-correct" class="text-slate-100 text-sm md:text-base font-bold flex flex-wrap justify-center gap-1.5 mt-1.5">
+                <!-- badges auto sync -->
+              </div>
+            </div>
+            <div class="flex flex-col items-center text-center">
+              <span class="text-red-300 text-xs font-bold flex items-center gap-1">🛑 피해야 할 단어 (-10점)</span>
+              <div id="guide-words-incorrect" class="text-slate-100 text-sm md:text-base font-bold flex flex-wrap justify-center gap-1.5 mt-1.5">
+                <!-- badges auto sync -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GARDEN GAME GRID (3x3) -->
+        <div id="game-arena" class="grass-pattern rounded-3xl p-4 md:p-6 shadow-2xl border-4 border-[#331c0b] relative overflow-hidden flex items-center justify-center min-h-[400px] md:min-h-[460px] game-cursor-active">
+          
+          <!-- interactive hammer follow mallet (rendered only when clicked/swung) -->
+          <div id="mallet" class="pointer-events-none absolute w-16 h-16 origin-bottom-left transition-transform duration-75 select-none hidden z-50">
+            <!-- vector mallet SVG -->
+            <svg viewBox="0 0 48 48" class="w-full h-full">
+              <path d="M12 28l16 16 4-4-16-16z" fill="#8B4513" />
+              <rect x="22" y="8" width="18" height="14" rx="4" fill="#a72b1d" stroke="#5a0000" stroke-width="2" />
+              <!-- shiny cartoon glare -->
+              <rect x="25" y="11" width="12" height="3" rx="1.5" fill="#f88e83" />
+            </svg>
+          </div>
+
+          <!-- GRID container -->
+          <div class="grid grid-cols-3 gap-x-4 gap-y-6 w-full max-w-xl z-10" id="mole-grid-container">
+            
+            <!-- HOLE 0 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-0">
+              <!-- Soil hole base -->
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <!-- Mole wrapper -->
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-0">
+                <!-- word badge attached to mole -->
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-0">
+                  사과
+                </div>
+                <!-- mole svg shape -->
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(0)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-0">
+                    <!-- Head & Body shadow -->
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <!-- Soft belly / mouth area -->
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <!-- Nose -->
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <!-- Eyes Group -->
+                    <g id="mole-eyes-0">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <!-- Cheeks -->
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <!-- Student cap / glasses toggled programmatically -->
+                    <g id="mole-accessory-0"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 1 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-1">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-1">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-1">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(1)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-1">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-1">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-1"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 2 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-2">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-2">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-2">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(2)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-2">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-2">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-2"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 3 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-3">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-3">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-3">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(3)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-3">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-3">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-3"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 4 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-4">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-4">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-4">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(4)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-4">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-4">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-4"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 5 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-5">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-5">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-5">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(5)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-5">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-5">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-5"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 6 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-6">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-6">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-6">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(6)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-6">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-6">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-6"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 7 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-7">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-7">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-7">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(7)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-7">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-7">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-7"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+            <!-- HOLE 8 -->
+            <div class="relative w-full aspect-square flex flex-col justify-end items-center overflow-hidden h-24 sm:h-32 md:h-36" id="hole-container-8">
+              <div class="absolute bottom-1 w-[90%] h-5 bg-[#3c2518] rounded-[50%] z-20 border-b-4 border-[#24150d] shadow-inner"></div>
+              <div class="mole-wrapper absolute bottom-1 h-full w-[80%] flex flex-col justify-end items-center z-10 transition-transform duration-300 transform translate-y-full" id="mole-holder-8">
+                <div class="absolute top-2 sm:top-2.5 md:top-3 z-30 bg-white border-2 border-slate-500 shadow-md rounded-2xl px-2 sm:px-3 py-0.5 text-xs sm:text-sm md:text-base font-black text-slate-850 text-center select-none whitespace-nowrap" id="mole-tag-8">사과</div>
+                <div class="w-[85%] h-[68%] relative pointer-events-auto cursor-pointer" onclick="clickMole(8)">
+                  <svg viewBox="0 0 100 100" class="w-full h-full" id="mole-svg-8">
+                    <ellipse cx="50" cy="50" rx="42" ry="48" fill="#7d5032" />
+                    <ellipse cx="50" cy="85" rx="36" ry="15" fill="#58351f" />
+                    <ellipse cx="50" cy="58" rx="26" ry="18" fill="#f3d0bb" />
+                    <ellipse cx="50" cy="46" rx="10" ry="7" fill="#ec6c74" />
+                    <ellipse cx="50" cy="44" rx="4" ry="2.5" fill="#fff" opacity="0.6" />
+                    <g id="mole-eyes-8">
+                      <circle cx="34" cy="34" r="6" fill="#000" />
+                      <circle cx="32" cy="32" r="2" fill="#fff" />
+                      <circle cx="66" cy="34" r="6" fill="#000" />
+                      <circle cx="64" cy="32" r="2" fill="#fff" />
+                    </g>
+                    <circle cx="23" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <circle cx="77" cy="50" r="4" fill="#fa9893" opacity="0.6" />
+                    <g id="mole-accessory-8"></g>
+                  </svg>
+                </div>
+              </div>
+              <div class="absolute bottom-0 w-[95%] h-3 bg-[#52aa47] rounded-[50%] z-25 opacity-90"></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ACTIONS ROW -->
+        <div class="flex justify-between items-center bg-white p-4 rounded-2xl shadow-md border border-slate-200">
+          <button onclick="emergencyQuit()" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all bouncy-hover text-sm flex items-center gap-1">
+            🛑 게임 설정으로 돌아가기
+          </button>
+          <div class="text-xs text-slate-400 font-bold bg-slate-50 border border-slate-200 rounded-lg px-3 py-1">
+            순발력 대결! 알맞은 타이밍에 클릭해봐요!
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: GAME OVER & STUDY RESULTS SCREEN -->
+      <section id="screen-gameover" class="hidden flex-col gap-6 transition-all duration-300">
+        <canvas id="confetti-canvas" class="pointer-events-none absolute inset-0 w-full h-full z-40"></canvas>
+        
+        <div class="bg-white rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-emerald-400 text-center flex flex-col items-center gap-6">
+          
+          <!-- Victory status header -->
+          <div class="flex flex-col items-center">
+            <span class="text-5xl md:text-6xl animate-bounce" id="gameover-emoji">🏆</span>
+            <h2 class="text-3xl md:text-4xl font-extrabold text-emerald-800 mt-3" id="gameover-title">대단해요! 참 잘했어요!</h2>
+            <p class="text-emerald-700/80 font-bold text-sm md:text-lg mt-2" id="gameover-reason">지정된 단어를 완벽히 정복했습니다!</p>
+          </div>
+
+          <!-- Score Card & Acc -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-2xl mt-2">
+            <!-- Score box -->
+            <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 flex flex-col justify-center">
+              <span class="text-xs font-bold text-indigo-500 uppercase tracking-widest">최종 점수</span>
+              <span class="text-4xl font-black text-indigo-800 mt-1" id="end-score">180점</span>
+            </div>
+            <!-- Accuracy box -->
+            <div class="bg-teal-50 border-2 border-teal-200 rounded-2xl p-4 flex flex-col justify-center">
+              <span class="text-xs font-bold text-teal-600 uppercase tracking-widest">클릭 정확도</span>
+              <span class="text-4xl font-black text-teal-800 mt-1" id="end-accuracy">95%</span>
+            </div>
+            <!-- Catch stats box -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 flex flex-col justify-center">
+              <span class="text-xs font-bold text-amber-600 uppercase tracking-widest">잡은 두더지 수</span>
+              <span class="text-4xl font-black text-amber-800 mt-1" id="end-moles-hit">18마리</span>
+            </div>
+          </div>
+
+          <!-- STUDY REVIEW CHALKBOARD LOGS -->
+          <div class="w-full max-w-2xl bg-[#1e2a22] rounded-2xl p-5 border-4 border-[#52321a] text-left shadow-lg">
+            <h3 class="text-medium font-black text-neutral-300 border-b border-neutral-700/60 pb-2 mb-3 flex items-center gap-2">
+              📝 학생 자가 진단 및 단어 복습판 (오답 분석)
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- correct hits log -->
+              <div class="flex flex-col gap-1.5">
+                <span class="text-xs font-bold text-emerald-400">정답 단어 획득 기록 (+10) 🟢</span>
+                <div id="log-correct" class="bg-slate-900/40 rounded-xl p-3 border border-emerald-900/50 text-xs text-emerald-200 font-mono min-h-24 max-h-40 overflow-y-auto flex flex-col gap-1">
+                  <!-- dynamically populated -->
+                </div>
+              </div>
+              <!-- incorrect hits log -->
+              <div class="flex flex-col gap-1.5">
+                <span class="text-xs font-bold text-rose-400">틀린 단어 오답 타격 기록 (-10) 🔴</span>
+                <div id="log-incorrect" class="bg-slate-900/40 rounded-xl p-3 border border-rose-900/50 text-xs text-rose-200 font-mono min-h-24 max-h-40 overflow-y-auto flex flex-col gap-1">
+                  <!-- dynamically populated -->
+                </div>
+              </div>
+            </div>
+
+            <!-- missed logs to warn -->
+            <div class="mt-4 pt-3 border-t border-neutral-800 flex flex-col gap-1.5">
+              <span class="text-xs font-bold text-amber-400">학습 주의: 놓치고 지나간 정답 단어 ⚠️</span>
+              <div id="log-missed" class="bg-slate-900/40 rounded-xl p-2.5 border border-amber-900/40 text-xs text-amber-200 font-mono max-h-24 overflow-y-auto flex flex-wrap gap-1">
+                <!-- dynamically populated -->
+              </div>
+            </div>
+          </div>
+
+          <!-- ACTION BUTTONS -->
+          <div class="flex flex-col sm:flex-row gap-4 w-full max-w-xl justify-center pt-2">
+            <button onclick="startGame()" class="flex-grow py-4 px-6 vibrant-btn text-white font-black text-xl rounded-2xl bouncy-hover flex items-center justify-center gap-2">
+              🔄 같은 단어로 다시하기!
+            </button>
+            <button onclick="resetToSetup()" class="flex-grow py-4 px-6 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold text-lg rounded-2xl border-2 border-emerald-300 bouncy-hover">
+              🛠️ 다른 단어로 새로 설정
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto py-4 text-center border-t border-slate-200 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-center gap-2 bg-white/70">
+      <span>🏫 <strong>두더지 맞춤법/다목적 단어 퀴즈기</strong></span>
+      <span class="hidden sm:inline">|</span>
+      <span>교실 보드 및 토의 학습 보조 교구</span>
+      <span class="hidden sm:inline">|</span>
+      <span class="font-mono text-[10px] text-slate-300">Vanilla ES6 + TailwindCSS v4 Play</span>
+    </footer>
+
+  </body>
+</html>
